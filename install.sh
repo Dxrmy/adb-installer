@@ -59,7 +59,17 @@ install_adb() {
     echo -e "\e[90m     Please restart your terminal to use 'adb'.\e[0m"
 }
 
+
+clean_path_rc() {
+    for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+        if [ -f "$rc" ] && grep -q "platform-tools" "$rc"; then
+            grep -v "platform-tools" "$rc" > "${rc}.tmp" && mv "${rc}.tmp" "$rc"
+        fi
+    done
+}
+
 uninstall_adb() {
+    clean_path_rc
     echo -e "\e[33m [*] Removing ADB files...\e[0m"
     rm -rf "$INSTALL_DIR"
 
