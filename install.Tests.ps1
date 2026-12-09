@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.Net;
 
-#pragma warning disable SYSLIB0014
 public class MockWebRequestCreate : IWebRequestCreate {
     public WebRequest Create(Uri uri) {
         return new MockWebRequest();
@@ -20,31 +19,30 @@ public class MockWebResponse : WebResponse {
     public override long ContentLength { get { return 100; } }
     public override Stream GetResponseStream() {
         byte[] data = new byte[100];
-        for(int i=0; i<100; i++) data[i] = (byte)i;
+        for (int i = 0; i < 100; i++) data[i] = (byte)i;
         return new MemoryStream(data);
     }
 }
-#pragma warning restore SYSLIB0014
 "@
 
-Add-Type -TypeDefinition $mockCode
+if (-not ("MockWebRequestCreate" -as [type])) {
+    Add-Type -TypeDefinition $mockCode
+}
 
 Describe "Invoke-FastDownload" {
-    BeforeAll {
-        function Read-Host { return '3' }
-        . "$PSScriptRoot/install.ps1"
-    }
+    function Read-Host { return '3' }
+    . "$PSScriptRoot/install.ps1"
 
     It "should download the stream correctly using a mocked WebRequest" {
-        $tempFile = New-TemporaryFile
+        $tempFile = [System.IO.Path]::GetTempFileName()
 
-        [System.Net.WebRequest]::RegisterPrefix("mock", [MockWebRequestCreate]::new())
+        [System.Net.WebRequest]::RegisterPrefix("mock", (New-Object MockWebRequestCreate))
 
-        Invoke-FastDownload -Url "mock://test" -OutFile $tempFile.FullName
+        Invoke-FastDownload -Url "mock://test" -OutFile $tempFile
 
-        $fileInfo = Get-Item $tempFile.FullName
-        $fileInfo.Length | Should -Be 100
+        $fileInfo = Get-Item $tempFile
+        $fileInfo.Length | Should Be 100
 
-        Remove-Item $tempFile.FullName
+        Remove-Item $tempFile -Force
     }
 }
